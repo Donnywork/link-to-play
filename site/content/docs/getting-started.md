@@ -3,13 +3,43 @@ title: Getting started
 weight: 30
 ---
 
-## Load the extension
+## Build the extension
 
-Install Node.js 24, npm, Make and zip. Run `npm ci` and `make build` from the repository root. Open `about:debugging#/runtime/this-firefox` in Firefox or LibreWolf 140+, choose **Load Temporary Add-on**, and open `dist/manifest.json`. The unsigned package is also written under `artifacts/`.
+Open a terminal in the checkout or extracted source directory that contains `package.json`. The extension build needs Node.js **24.23.0**, pnpm **11.19.0**, and the Info-ZIP `zip` executable on your PATH. Make is optional for the extension. Hugo and Go build the documentation separately.
 
-Open an iKanBot title, wait for the route controls and open the toolbar dropdown. Select the episode, choose **Find playable sources**, and click a verified result as soon as it appears. Keep the tab visible during verification. To try another domain, choose **Enable on this site** or add its hostname under **Manage sites**. Compatibility on additional sites depends on their markup and playback rules.
+1. **Select Node.** If you use nvm, run `nvm install` followed by `nvm use` in the repository root. Both commands read `.nvmrc`. Alternatively, install Node 24.23.0 with your usual version manager. Confirm that `node --version` prints `v24.23.0`.
+2. **Enable pnpm.** Run `corepack enable pnpm` with that Node version active. Run `pnpm --version` in the repository and confirm it prints `11.19.0`. Corepack reads the project’s `packageManager` pin and may download pnpm on first use.
+3. **Install and build.** Run the following from the same directory. The frozen install uses the committed lockfile. The first install needs network access unless the packages are cached.
 
-Run `make test` for unit checks. Run `make test-browser` for the installed Firefox extension tests (requires ffmpeg with libx264 and Firefox). Set `FIREFOX_BIN` to the browser executable when the macOS Firefox path is inapplicable.
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run build
+```
+
+| Build output | Use |
+| --- | --- |
+| `dist/manifest.json` and adjacent files | Load this directory during development. Reload it after each rebuild. |
+| `artifacts/link-to-play-0.1.0.xpi` | Test or distribute the packaged build for signing. It contains the same extension files and licenses. |
+
+If the build reports `spawnSync zip ENOENT`, install Info-ZIP and confirm `zip -v` works in the same terminal, then rerun `pnpm run build`.
+
+## Load a development build
+
+1. In desktop Firefox or LibreWolf **140 or newer**, enter `about:debugging#/runtime/this-firefox` in the address bar. You can also open `about:debugging` and select **This Firefox**.
+2. Under **Temporary Extensions**, choose **Load Temporary Add-on…**. In the file picker, navigate to the repository’s **dist** directory and open **manifest.json**. Keep the rest of that directory alongside it. To test the packaged build instead, select the XPI in **artifacts**.
+3. Locate the **Link to Play** card on the debugging page. Open an iKanBot title in another tab, wait for its numbered routes to appear, and select **Link to Play** from the browser’s Extensions menu.
+4. Check the episode, select **Find playable sources**, and keep the tab visible. The first verified row becomes clickable while the scan continues. Select it to start playback. For a different hostname, use **Enable on this site** or **Manage sites**. Compatibility depends on that site’s markup.
+
+**After a source edit**, rebuild, click **Reload** on the debugging card, and refresh the title tab so it gets a fresh page controller. If you loaded the XPI, rebuild and reload that package. **Remove** on the card uninstalls the temporary add-on. Closing and restarting the browser also removes it. [Mozilla’s temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+
+## Install a signed package permanently
+
+For standard Firefox, a persistent install requires a **Mozilla-signed** package. The build command produces an unsigned XPI. A maintainer can submit that XPI to Mozilla for listed or self-distributed signing. Once you have the signed file, open `about:addons`, select the gear menu → **Install Add-on From File…**, choose the signed XPI, and review the installation prompt. If Firefox rejects the unsigned development XPI there, use the temporary workflow above. [Mozilla’s signing and distribution guide](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/)
+
+## Run the browser tests
+
+With dependencies installed, run `make test-browser`. This rebuilds the XPI and exercises the packaged extension in a temporary Firefox profile with loopback media fixtures. Install Firefox and ffmpeg with the libx264 encoder first. The test defaults to the macOS Firefox application path; on Linux, for example, run `FIREFOX_BIN="$(command -v firefox)" make test-browser`.
 
 ## Preview the documentation
 

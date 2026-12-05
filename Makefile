@@ -15,10 +15,10 @@ serve:
 
 .PHONY: build test test-browser
 build:
-	npm run build
+	pnpm run build
 
 test:
-	npm test
+	pnpm test
 
 test-browser: build
 	node tests/firefox.mjs

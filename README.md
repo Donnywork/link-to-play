@@ -4,16 +4,33 @@ A Firefox and LibreWolf extension that checks video sources for a selected episo
 
 **Built-in support:** `ikanbot.com` and all its subdomains. On another site, choose **Enable on this site**, or enter its hostname under **Manage sites**. Extra hosts are opt-in and supported on a best-effort basis. Standard video elements and direct HLS, MP4, WebM, Ogg video and M4V links are candidates. Custom players, embedded cross-origin frames, protected media, and sources available only as blob URLs can yield no results.
 
-## Build and load
+## Build from source
 
-Use Node.js 24, npm, Make, and zip. Run from the repository root:
+From the directory containing `package.json`, use **Node.js 24.23.0**, **pnpm 11.19.0**, and the `zip` command. With [nvm](https://github.com/nvm-sh/nvm), the following selects the version in `.nvmrc` and enables the pnpm version pinned in `package.json`:
 
 ```sh
-npm ci
-make build
+nvm install
+nvm use
+corepack enable pnpm
+node --version                 # v24.23.0
+pnpm --version                 # 11.19.0
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run build
 ```
 
-In Firefox or LibreWolf 140 or newer, visit `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `dist/manifest.json`. The packaged unsigned XPI is in `artifacts/`. Temporary installation lasts until browser restart. Persistent installation on standard Firefox requires a Mozilla-signed build.
+The build writes a loadable extension to `dist/` and an unsigned package to `artifacts/link-to-play-0.1.0.xpi`. If you already have a built copy, you can go straight to installation.
+
+## Install in Firefox or LibreWolf
+
+1. Open Firefox or LibreWolf **140 or newer**. Enter `about:debugging#/runtime/this-firefox` in the address bar.
+2. Choose **Load Temporary Add-on…** and select **`dist/manifest.json`** from the build output. The manifest under `extension/` is a source file; its directory lacks the bundled scripts. You can also select the built XPI for a temporary package test.
+3. Confirm **Link to Play** appears under **Temporary Extensions**. Open the browser’s Extensions menu (puzzle-piece icon) on an iKanBot title page and select **Link to Play**.
+4. After editing the source, run `pnpm run build`, click **Reload** on the extension’s debugging card, then refresh the video tab. **Remove** uninstalls the temporary add-on. A browser restart also removes it.
+
+For an installation that survives restart in standard Firefox, use a Mozilla-signed XPI. The local build produces an unsigned development package. See the [detailed setup and signing instructions](site/content/docs/getting-started.md).
+
+## Check a video
 
 1. Open an iKanBot title and let its route list appear. Open **Link to Play** from the extensions toolbar.
 2. Check the episode selector and choose **Find playable sources**. Keep the tab visible. Two muted checks run at a time; a result appears after successive frames advance, even while slower candidates are pending.
