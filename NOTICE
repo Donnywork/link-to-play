@@ -1,0 +1,7 @@
+Link to Play
+Original project code and documentation are licensed under Apache License 2.0.
+
+The extension bundles hls.js. Its authors' notices, including notices for
+incorporated components, are reproduced in licenses/hls.js.txt in the build.
+The documentation uses the Oink Hugo theme and its separately licensed assets;
+see site/go.mod and the theme's LICENSE, NOTICE, and VENDOR.json.

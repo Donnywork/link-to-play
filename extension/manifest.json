@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Link to Play",
+  "version": "0.1.0",
+  "description": "Find verified video sources for an episode and see where the video comes from.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "link-to-play@extensions.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "action": { "default_title": "Find playable sources", "default_popup": "popup.html" },
+  "options_ui": { "page": "sites.html", "open_in_tab": true },
+  "permissions": ["scripting", "activeTab"],
+  "host_permissions": ["*://*.ikanbot.com/*"],
+  "optional_host_permissions": ["*://*/*"]
+}

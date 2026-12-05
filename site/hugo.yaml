@@ -1,0 +1,23 @@
+baseURL: http://localhost:1313/
+title: Link to Play
+locale: en
+module:
+  imports:
+    - path: github.com/pgsty/oink
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+    parser:
+      wrapStandAloneImageWithinParagraph: false
+      attribute:
+        block: true
+params:
+  description: Research and extension design for finding playable video sources in Firefox and LibreWolf.
+  ui:
+    preset: paper
+menus:
+  main:
+    - name: Documentation
+      pageRef: /docs
+      weight: 1

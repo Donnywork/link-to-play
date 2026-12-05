@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Link to Play</title>
+<link rel="stylesheet" href="style.css">
+<main><h1>Link to Play</h1>
+<p id="status" role="status">Reading this page…</p>
+<button id="enable" hidden>Enable on this site</button>
+<section id="scan" hidden>
+<label for="episode">Episode</label><select id="episode"></select>
+<div class="buttons"><button id="find">Find playable sources</button><button id="stop" hidden>Stop</button></div>
+<div id="results" aria-label="Playable sources"></div>
+<details id="diagnostics" hidden><summary>Unavailable sources</summary><ul id="failed"></ul></details>
+</section><button id="sites" class="link">Manage sites</button></main><script src="popup.js"></script></html>
