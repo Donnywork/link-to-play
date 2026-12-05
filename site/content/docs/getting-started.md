@@ -14,8 +14,10 @@ Open a terminal in the checkout or extracted source directory that contains `pac
 ```sh
 pnpm install --frozen-lockfile
 pnpm test
-pnpm run build
+make build
 ```
+
+A successful `make build` prints the absolute path to `dist/manifest.json` on its last line. Use that path in the browser’s file picker. Without Make, use `pnpm run build`.
 
 | Build output | Use |
 | --- | --- |

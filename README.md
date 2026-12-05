@@ -16,10 +16,10 @@ node --version                 # v24.23.0
 pnpm --version                 # 11.19.0
 pnpm install --frozen-lockfile
 pnpm test
-pnpm run build
+make build
 ```
 
-The build writes a loadable extension to `dist/` and an unsigned package to `artifacts/link-to-play-0.1.0.xpi`. If you already have a built copy, you can go straight to installation.
+The last line of a successful build prints the absolute path to the manifest to select in Firefox or LibreWolf. The build also writes an unsigned package to `artifacts/link-to-play-0.1.0.xpi`. If Make is unavailable, `pnpm run build` produces the same files and prints the same path.
 
 ## Install in Firefox or LibreWolf
 
