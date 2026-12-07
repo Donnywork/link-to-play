@@ -1,6 +1,6 @@
 # Link to Play
 
-A Firefox and LibreWolf extension that checks video sources for a selected episode and puts the first confirmed result in the toolbar dropdown. Select a result to play it. Each entry shows the advertised host and, when observed, the playlist and video delivery hosts, including nonstandard ports.
+A desktop Chrome, Firefox, and LibreWolf extension that checks video sources for a selected episode and puts the first confirmed result in the toolbar dropdown. Select a result to play it. Each entry shows the advertised host and, when observed, the playlist and video delivery hosts, including nonstandard ports.
 
 **Built-in support:** `ikanbot.com` and all its subdomains. On another site, choose **Enable on this site**, or enter its hostname under **Manage sites**. Extra hosts are opt-in and supported on a best-effort basis. Standard video elements and direct HLS, MP4, WebM, Ogg video and M4V links are candidates. Custom players, embedded cross-origin frames, protected media, and sources available only as blob URLs can yield no results.
 
@@ -20,6 +20,13 @@ make build
 ```
 
 The last line of a successful build prints the absolute path to the manifest to select in Firefox or LibreWolf. The build also writes an unsigned package to `artifacts/link-to-play-0.1.0.xpi`. If Make is unavailable, `pnpm run build` produces the same files and prints the same path.
+
+## Install in Chrome
+
+1. Use the built **dist-chrome** folder, or extract **artifacts/link-to-play-0.1.0-chrome.zip** into a permanent folder.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Choose **Load unpacked** and select the folder containing the Chrome **manifest.json**.
+4. Open the Extensions (puzzle-piece) menu and pin **Link to Play**. Keep the unpacked folder in place. After a rebuild, use **Reload** on the extension card and refresh the video page.
 
 ## Install in Firefox or LibreWolf
 
@@ -43,12 +50,13 @@ Discovery uses the rendered route controls. Checks contact the candidate media p
 
 | Command | Purpose |
 | --- | --- |
-| `make build` | Bundle local runtime dependencies and produce the loadable directory and XPI |
+| `make build` | Bundle local runtime dependencies and produce the Firefox XPI, Chrome ZIP, and unpacked folders |
 | `make test` | Run the permission and episode tests |
 | `make test-browser` | Build and test the XPI with real Firefox playback and loopback video fixtures; requires Firefox and ffmpeg with libx264 |
+| `make test-chrome` | Install the extracted Chrome ZIP in a temporary profile and test the toolbar with the same loopback fixtures. Requires current Chrome, unzip, and ffmpeg with libx264. |
 | `make docs` / `make serve` | Build or preview the Oink documentation site with Hugo and Go |
 
-On platforms outside macOS set `FIREFOX_BIN` to your Firefox executable for the browser tests. See the [getting-started guide](site/content/docs/getting-started.md), [implementation plan](site/content/docs/implementation-plan.md), [architecture](site/content/docs/architecture.md), and [LibreWolf field report](site/content/docs/investigation.md).
+On platforms outside macOS set `FIREFOX_BIN` or `CHROME_BIN` to the matching browser executable for its integration test. See the [getting-started guide](site/content/docs/getting-started.md), [implementation plan](site/content/docs/implementation-plan.md), [architecture](site/content/docs/architecture.md), and [LibreWolf field report](site/content/docs/investigation.md).
 
 ## License
 

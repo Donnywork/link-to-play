@@ -1,7 +1,8 @@
+import { extensionApi } from './extension-api.js';
 import { isIkanbot, sitePattern } from './discovery.js';
 const $ = id => document.getElementById(id);
 let tab, origin, timer, signature, documentId, version = 0, busy = false, polling = false;
-const api = browser.scripting;
+const api = extensionApi.scripting;
 function status(s) { $('status').textContent = s; }
 async function command(method, arg) {
   const [reply] = await api.executeScript({
@@ -82,21 +83,21 @@ async function connect() {
   timer = setInterval(poll, 250);
 }
 $('enable').onclick = () => action(async()=>{
-  if (await browser.permissions.request({origins:[origin]})) await connect();
+  if (await extensionApi.permissions.request({origins:[origin]})) await connect();
   else status('Site access was declined.');
 });
 $('find').onclick = () => action(async()=>render(await command('start',$('episode').value)));
 $('stop').onclick = () => action(async()=>{ await command('stop'); await refresh(); });
 $('episode').onchange = () => action(async()=>render(await command('select',$('episode').value)));
-$('sites').onclick = () => browser.runtime.openOptionsPage();
+$('sites').onclick = () => extensionApi.runtime.openOptionsPage();
 addEventListener('pagehide',()=>clearInterval(timer));
 action(async()=>{
-  [tab] = await browser.tabs.query({ active:true, currentWindow:true });
+  [tab] = await extensionApi.tabs.query({ active:true, currentWindow:true });
   if (!tab?.url || !/^https?:\/\//i.test(tab.url)) return status('Open a video page to check its sources.');
   origin = sitePattern(tab.url);
   const host = new URL(tab.url).hostname;
-  const permissions = await browser.permissions.getAll();
-  if ((isIkanbot(host) && await browser.permissions.contains({ origins:['*://*.ikanbot.com/*'] })) || permissions.origins?.includes(origin)) await connect();
+  const permissions = await extensionApi.permissions.getAll();
+  if ((isIkanbot(host) && await extensionApi.permissions.contains({ origins:['*://*.ikanbot.com/*'] })) || permissions.origins?.includes(origin)) await connect();
   else {
     status(isIkanbot(host) ? 'Allow access to check sources on this site.' : 'Enable best-effort video discovery on ' + host + '.');
     $('enable').hidden = false;
