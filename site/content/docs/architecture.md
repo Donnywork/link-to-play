@@ -5,7 +5,7 @@ weight: 20
 
 ## Discovery and permissions
 
-Link to Play is a Firefox Manifest V3 extension. Opening its toolbar popup on an enabled page injects the locally bundled controller into the main document. The built-in match pattern `*://*.ikanbot.com/*` covers the apex and nested subdomains. An optional site grant covers one exact hostname across HTTP and HTTPS. The extension requests it from a user gesture. The options page lists grants and supports removal.
+Link to Play is a Manifest V3 extension for Chrome, Firefox, and LibreWolf. Opening its toolbar popup on an enabled page injects the locally bundled controller into the main document. The built-in match pattern `*://*.ikanbot.com/*` covers the apex and nested subdomains. An optional site grant covers one exact hostname across HTTP and HTTPS. The extension requests it from a user gesture. The options page lists grants and supports removal.
 
 The site’s initial JSON catalog supplies the route destinations described in the [investigation](../investigation/). Live DOM inspection subsequently confirmed that the rendered controls retain those same destinations: on the sampled movie, the control was a div with `name="lineData"` and a `udata` playlist attribute under `#lineContent .line-res`. This makes the rendered DOM sufficient for on-demand discovery even when the popup opens well after startup. No blocking network listener, catalog re-fetch, or cross-origin extension fetch is needed.
 

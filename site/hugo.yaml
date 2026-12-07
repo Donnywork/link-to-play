@@ -13,11 +13,15 @@ markup:
       attribute:
         block: true
 params:
-  description: Research and extension design for finding playable video sources in Firefox and LibreWolf.
+  description: Installation, playback guides, and troubleshooting for Link to Play in Chrome, Firefox, and LibreWolf.
+  logo: icons/link-to-play.svg
   ui:
     preset: paper
 menus:
   main:
-    - name: Documentation
+    - name: All guides
       pageRef: /docs
       weight: 1
+    - name: Troubleshooting
+      pageRef: /docs/troubleshooting
+      weight: 2

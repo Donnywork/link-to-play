@@ -1,6 +1,46 @@
 {{ define "main" }}
-<article class="td-content" style="max-width: 54rem; margin: 4rem auto; padding: 0 1.5rem;">
-  <h1>{{ .Title }}</h1>
-  {{ .Content }}
-</article>
+<div class="guide-home">
+  <section class="guide-intro" aria-labelledby="guide-title">
+    <div class="guide-intro-copy">
+      <p class="guide-context"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Extension guide</p>
+      <h1 id="guide-title">{{ .Params.headline }}</h1>
+      <p class="guide-summary">{{ .Description }}</p>
+      <a class="guide-install" href="{{ relref . "/docs/getting-started" }}">Install the extension <span aria-hidden="true">→</span></a>
+      <p class="guide-platforms">For desktop Chrome, Firefox, and LibreWolf</p>
+    </div>
+    <figure class="source-example" aria-labelledby="example-caption">
+      <figcaption id="example-caption">Example playback check</figcaption>
+      <div class="example-screen">
+        <div class="example-landscape" aria-hidden="true"><span class="example-sun"></span><span class="example-hill distant"></span><span class="example-hill near"></span></div>
+        <div class="example-details"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><div><strong>Playable source</strong><small>线路1 · 正片</small></div></div>
+      </div>
+      <div class="example-delivery">
+        <div><span>Playlist host</span><code>playlist.example</code></div>
+        <div><span>Media host</span><code>media.example:999</code></div>
+      </div>
+    </figure>
+  </section>
+  <section class="guide-directory" aria-labelledby="directory-title">
+    <div class="guide-section-heading">
+      <h2 id="directory-title">Using the extension</h2>
+      <a href="{{ relref . "/docs" }}">All guides <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="guide-cards">
+      {{ range where (.Site.GetPage "/docs").RegularPages.ByWeight "Params.guideIcon" "ne" nil }}
+      <a class="guide-card" href="{{ .RelPermalink }}">
+        <span class="guide-symbol"><i class="fa-solid fa-{{ .Params.guideIcon }}" aria-hidden="true"></i></span>
+        <h3>{{ .Title }}</h3>
+        <p>{{ .Description }}</p>
+        <span class="guide-arrow" aria-hidden="true">↗</span>
+      </a>
+      {{ end }}
+    </div>
+  </section>
+  <nav class="guide-reference" aria-label="Technical reference">
+    <strong>Technical reference</strong>
+    <a href="{{ relref . "/docs/architecture" }}">Architecture</a>
+    <a href="{{ relref . "/docs/investigation" }}">LibreWolf field report</a>
+    <a href="{{ relref . "/docs/development" }}">Developer guide</a>
+  </nav>
+</div>
 {{ end }}

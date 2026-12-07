@@ -1,0 +1,3 @@
+{{ with resources.Get "css/guide.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}">
+{{ end }}
