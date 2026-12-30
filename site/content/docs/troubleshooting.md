@@ -13,7 +13,7 @@ On another site, [enable the video’s hostname](../sites/) first. The extension
 
 ## Playback blocked
 
-Your browser may require a click in the video tab even for muted playback. Click **Verify playback** at the bottom of that page, then reopen Link to Play. The extension keeps the current episode and results while it waits. No route selection is required. If the prompt returns, check the site’s autoplay permissions or use **Stop** in the popup to cancel.
+Click **Verify playback** in the Link to Play popup. It replaces the search button while the browser blocks muted playback. Your selected episode and results stay in place. If autoplay stays blocked, the extension checks whether the browser can decode two frames while paused. Select a **Frames decoded** result and press **Play** in the player if needed. Choose **Stop** to cancel a search.
 
 ## Sources appear but none play
 

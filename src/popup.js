@@ -26,17 +26,21 @@ function render(s) {
   }
   if (s.episode) episode.value = s.episode;
   episode.disabled = !s.episodes.length;
-  $('find').disabled = (!s.count && !s.canWait) || s.running;
-  $('find').textContent = s.results.length ? 'Check again' : 'Find playable sources';
+  $('find').disabled = (!s.count && !s.canWait) || (s.running && !s.blocked);
+  $('find').dataset.action = s.blocked ? 'resume' : 'start';
+  $('find').textContent = s.blocked ? 'Verify playback' : s.running ? 'Checking…' : s.results.length ? 'Check again' : 'Find playable sources';
   $('stop').hidden = !s.running;
-  const good = s.results.filter(x=>x.status === 'verified');
+  const good = s.results.filter(x=>x.status === 'verified' || x.status === 'decoded');
+  const summary = good.some(x => x.status === 'decoded')
+    ? good.length + (good.length === 1 ? ' source ready' : ' sources ready')
+    : good.length + ' playable';
   const failed = s.results.filter(x=>x.status === 'unavailable');
   status(s.waiting ? 'Waiting for episode routes to load…' :
-    s.blocked ? 'Playback blocked. Click “Verify playback” on the video page to continue, then reopen Link to Play.' :
+    s.blocked ? 'Playback blocked. Select Verify playback to continue here.' :
     !s.count && s.expired ? 'Episode routes did not load. Try again on a title page.' :
     !s.count && s.canWait ? 'Waiting for routes. You can start a search now.' :
     !s.count ? 'No supported sources found on this page.' :
-    s.results.length ? good.length + ' playable · ' + (good.length + failed.length) + '/' + s.count + ' checked' + (s.running ? '…' : '') :
+    s.results.length ? summary + ' · ' + (good.length + failed.length) + '/' + s.count + ' checked' + (s.running ? '…' : '') :
     s.count + ' sources available to check.');
   const rows = $('results');
   // Keep previously published buttons in place as slower candidates finish.
@@ -49,6 +53,11 @@ function render(s) {
     info.textContent = 'Source: ' + x.advertised + (x.hosts.playlist ? ' · Playlist: ' + x.hosts.playlist : '')
       + ' · Media: ' + (x.hosts.media.join(', ') || 'unobserved');
     button.append('▶ ' + x.label, info);
+    if (x.status === 'decoded') {
+      const hint = document.createElement('small');
+      hint.textContent = 'Frames decoded. Press Play if the video stays paused.';
+      button.append(hint);
+    }
     button.onclick = () => action(async()=>{ await command('play',x.id); window.close(); });
     rows.append(button);
   }
@@ -91,7 +100,7 @@ $('enable').onclick = () => action(async()=>{
   if (await extensionApi.permissions.request({origins:[origin]})) await connect();
   else status('Site access was declined.');
 });
-$('find').onclick = () => action(async()=>render(await command('start',$('episode').value)));
+$('find').onclick = () => action(async()=>render(await command($('find').dataset.action, $('episode').value)));
 $('stop').onclick = () => action(async()=>{ await command('stop'); await refresh(); });
 $('episode').onchange = () => action(async()=>render(await command('select',$('episode').value)));
 $('sites').onclick = () => extensionApi.runtime.openOptionsPage();

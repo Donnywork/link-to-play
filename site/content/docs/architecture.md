@@ -27,7 +27,9 @@ The scheduler loads the top-level HLS playlist with automatic streaming disabled
 
 The first attempt allows 3 seconds for playlist screening and 5 seconds for advancing frames. A stage that times out goes behind fresh work in its queue for one retry of up to 16 seconds. A playback retry can fetch the playlist again. A refusal such as HTTP 403 goes directly to diagnostics.
 
-When `play()` rejects with `NotAllowedError`, the scheduler pauses new playback attempts and keeps the blocked source queued. The **Verify playback** button calls back into the scheduler during a trusted page click. Completed results and the selected episode survive the pause. Stopping removes the button and releases pending loaders.
+When `play()` rejects with `NotAllowedError`, the scheduler pauses new playback attempts and keeps the blocked source queued. The popup changes its primary action to **Verify playback**. A click calls the bound document’s resume command, which immediately retries queued checks. Completed results and the selected episode survive the pause. Stopping clears the resume action and releases pending loaders.
+
+If the browser still refuses playback after the popup click, the verifier keeps the muted probe paused. It waits for a decoded video frame, seeks ahead a quarter second and requires another frame with a later media timestamp. This check never seeks the page’s own player. The popup labels these selectable results **Frames decoded**. Only a successful playback check earns the **playable** label.
 
 ## Host reporting and scan state
 
@@ -37,4 +39,4 @@ The popup samples state every quarter second while open. The document owns the s
 
 ## Boundaries
 
-Verification covers startup in the current browser. A host can expire, redirect differently on replay, or fail on a later segment. Native iKanBot handoff asks the site to play the verified address, which can require a fresh request. Muted autoplay or background-tab throttling can also prevent verification. Custom sites are opt-in and discovery is limited to accessible controls in the top document. The Chrome and Firefox integration tests use local fixtures so provider availability cannot determine whether the build passes.
+Playback verification covers startup in the current browser. A paused frame check confirms decoding only. A host can expire, redirect differently on replay, or fail on a later segment. Native iKanBot handoff asks the site to play the verified address, which can require a fresh request. Muted autoplay or background-tab throttling can also prevent verification. Custom sites are opt-in and discovery is limited to accessible controls in the top document. The Chrome and Firefox integration tests use local fixtures so provider availability cannot determine whether the build passes.

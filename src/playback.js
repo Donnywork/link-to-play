@@ -84,11 +84,11 @@ function attach(video, entry, hosts, fail, prepared) {
   return () => hls.destroy();
 }
 
-export function verify(entry, signal, existing, prepared, budget) {
+export function verify(entry, signal, existing, prepared, budget, allowPreview) {
   return new Promise(resolve => {
     const video = existing || document.createElement('video');
     const hosts = prepared?.hosts || { playlist: null, media: [] };
-    let dispose, callback, previous, finished = false;
+    let dispose, callback, previous, finished = false, preview = false;
     const end = (reason, flags) => {
       if (finished) return;
       finished = true;
@@ -100,8 +100,21 @@ export function verify(entry, signal, existing, prepared, budget) {
       resolve({ reason, hosts, ...flags });
     };
     const abort = () => end('Cancelled');
-    const playbackError = error => end(error.name === 'NotAllowedError' ? 'Playback blocked' : error.message || error.name,
-      { blocked: error.name === 'NotAllowedError' });
+    // A popup click may not activate the tab. If autoplay remains blocked,
+    // seek only the muted probe and report decoded frames separately.
+    function seekPreview() {
+      if (!preview || previous === undefined || finished || video.seeking) return;
+      try { video.currentTime = previous + 0.25; }
+      catch (error) { end(error.message); }
+    }
+    function playbackError(error) {
+      if (finished) return;
+      if (error.name !== 'NotAllowedError') return end(error.message || error.name);
+      if (!allowPreview || existing) return end('Playback blocked', { blocked: true });
+      preview = true;
+      video.preload = 'auto';
+      seekPreview();
+    }
     const mediaError = () => end('Media error ' + (video.error?.code || 'unknown'));
     const timeout = setTimeout(() => end('Timed out · retry available', { timedOut: true }), budget);
     if (signal.aborted) return abort();
@@ -119,9 +132,10 @@ export function verify(entry, signal, existing, prepared, budget) {
       }
       function frame(_, meta) {
         if (finished) return;
-        if (previous !== undefined && meta.mediaTime > previous) return end(null);
+        if (previous !== undefined && meta.mediaTime > previous) return end(null, { preview });
         previous = meta.mediaTime;
         callback = video.requestVideoFrameCallback(frame);
+        seekPreview();
       }
       callback = video.requestVideoFrameCallback(frame);
       if (!existing) video.play().catch(playbackError);

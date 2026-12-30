@@ -49,7 +49,7 @@ export function scanSources(items, signal, activeVideo, onBlocked, onDone) {
     const existing = video && !video.paused ? video : null;
     if (existing) prepared?.hls.destroy();
     const result = await verify(item.entry, signal, existing, existing ? null : prepared,
-      retry ? RETRY_MS : 5000);
+      retry ? RETRY_MS : 5000, attempt > 0);
     playing--;
     if (signal.aborted) return;
     if (result.blocked) {
@@ -57,7 +57,7 @@ export function scanSources(items, signal, activeVideo, onBlocked, onDone) {
       ready.unshift({ item, retry });
       if (!blocked && attempt === generation) {
         blocked = true;
-        // The click handler must run play() synchronously in the page.
+        // An earlier attempt may still reject after the popup resumes the scan.
         onBlocked(() => {
           generation++;
           blocked = false;
@@ -69,7 +69,7 @@ export function scanSources(items, signal, activeVideo, onBlocked, onDone) {
       slow.push({ item, retry: true });
     } else {
       if (existing && activeVideo(item.entry) !== existing) result.reason = 'Player source changed';
-      item.status = result.reason ? 'unavailable' : 'verified';
+      item.status = result.reason ? 'unavailable' : result.preview ? 'decoded' : 'verified';
       item.reason = result.reason;
       item.hosts = result.hosts;
     }

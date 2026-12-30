@@ -7,14 +7,13 @@ import { scanSources } from './scan.js';
   if (window[slot]) return;
   const builtin = isIkanbot(location.hostname);
   let url = location.href, episode, results = [], running = false, run, closeViewer;
-  let nextId = 0, prompt, waiting = false, expired = false;
+  let nextId = 0, resumeScan, waiting = false, expired = false;
 
   function stop() {
     run?.abort();
     run = undefined;
     running = waiting = expired = false;
-    prompt?.remove();
-    prompt = undefined;
+    resumeScan = undefined;
   }
   function reset() {
     stop(); closeViewer?.(); results = []; episode = undefined; url = location.href;
@@ -42,7 +41,7 @@ import { scanSources } from './scan.js';
     const current = episode || selected;
     return {
       episode: current, episodes: [...groups.keys()], running, waiting, expired,
-      canWait: builtin, blocked: !!prompt,
+      canWait: builtin, blocked: !!resumeScan,
       count: results.length || groups.get(current)?.size || 0,
       results: results.map(({ id, entry, status, hosts, reason }) => ({
         id, label: entry.labels.join(' / '), advertised: new URL(entry.url).host, status, hosts, reason
@@ -58,19 +57,12 @@ import { scanSources } from './scan.js';
     return entry.controls.map(el => el.closest('video')).find(v => v?.currentSrc === entry.url);
   }
 
-  function requestGesture(resume) {
-    prompt = document.createElement('button');
-    prompt.type = 'button';
-    prompt.textContent = 'Link to Play · Verify playback';
-    prompt.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;cursor:pointer;background:#155c50;color:white;padding:12px 18px;font:600 16px system-ui;border:2px solid white;border-radius:8px';
-    prompt.onclick = event => {
-      if (!event.isTrusted || event.currentTarget !== prompt) return;
-      if (url !== location.href) return reset();
-      prompt.remove();
-      prompt = undefined;
-      resume();
-    };
-    document.documentElement.append(prompt);
+  function resume() {
+    if (url !== location.href) reset();
+    const proceed = resumeScan;
+    resumeScan = undefined;
+    proceed?.();
+    return state();
   }
 
   function start(wanted) {
@@ -89,7 +81,7 @@ import { scanSources } from './scan.js';
       waiting = false;
       episode = key;
       results = [...entries.values()].map(entry => ({ id: ++nextId, entry, status: 'waiting' }));
-      scanSources(results, signal, activeVideo, requestGesture, () => { running = false; });
+      scanSources(results, signal, activeVideo, proceed => { resumeScan = proceed; }, () => { running = false; });
       return true;
     }
 
@@ -113,7 +105,7 @@ import { scanSources } from './scan.js';
 
   function play(id) {
     catalog();
-    const item = results.find(row => row.id === id && row.status === 'verified');
+    const item = results.find(row => row.id === id && ['verified', 'decoded'].includes(row.status));
     if (!item) throw Error('This result expired. Scan again.');
     stop();
     closeViewer?.();
@@ -134,5 +126,5 @@ import { scanSources } from './scan.js';
     }
     closeViewer = openViewer(entry);
   }
-  window[slot] = { documentKey: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), state, start, stop, play, select(value) { stop(); results = []; episode = value; return state(); } };
+  window[slot] = { documentKey: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), state, start, resume, stop, play, select(value) { stop(); results = []; episode = value; return state(); } };
 })();

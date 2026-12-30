@@ -41,8 +41,8 @@ For an installation that survives restart in standard Firefox, use a Mozilla-sig
 
 1. Open **Link to Play** on an iKanBot title. You can start a search before the route list appears. The extension waits up to 15 seconds for it and uses the page’s selected episode or the first one listed.
 2. To check a specific episode, select it from the dropdown. Choose **Find playable sources** and keep the tab visible. Up to 12 HLS playlists are screened in parallel and up to four playback checks run at once. Results appear as soon as video frames advance.
-3. If the browser blocks muted playback, click **Verify playback** at the bottom of the video page, then reopen the popup. The same search resumes. You don’t need to select a route first.
-4. Select a verified result to stop the remaining checks and open the corresponding iKanBot route. On an added site the extension reuses a matching video or opens an in-page player. Press **Play** if the player stays paused.
+3. If the browser blocks muted playback, click **Verify playback** in the extension popup. The same search resumes with your episode and results intact. If autoplay stays blocked, **Frames decoded** means the browser displayed two frames at different times while paused. Select the source and press **Play** if needed.
+4. Select a result to stop the remaining checks and open the corresponding iKanBot route. On an added site the extension reuses a matching video or opens an in-page player. Press **Play** if the player stays paused.
 5. Expand **Unavailable sources** for failure details. Slow checks get one longer attempt automatically. Availability and startup latency depend on the host and network.
 
 Discovery uses the rendered route controls. Checks contact the candidate media providers from the page. There is no service backend, analytics, or saved viewing history. Site permissions persist until removed. The extension displays hostnames, and leaves unobserved delivery hosts labeled as such.

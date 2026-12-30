@@ -90,10 +90,14 @@ try {
   await strictPopup.click('#find');
   await strictPopup.waitForFunction(() => document.querySelector('#status').textContent.includes('Playback blocked'), { timeout: 8000 })
     .catch(async error => { console.error(await strictPopup.evaluate(() => document.body.innerText)); throw error; });
-  await strictTitle.bringToFront();
-  await strictTitle.click('button');
-  await strictPopup.waitForSelector('#results button', { timeout: 10000 });
-  console.log('PASS: Firefox native autoplay blocking and trusted click recovery');
+  // Leave the title tab untouched, including WebDriver evaluations, until playback succeeds.
+  assert.equal(await strictPopup.$eval('#find', el => el.textContent), 'Verify playback');
+  await strictPopup.click('#find');
+  await strictPopup.waitForSelector('#results button', { timeout: 10000 })
+    .catch(async error => { console.error(await strictPopup.evaluate(() => document.body.innerText)); throw error; });
+  assert.equal(await strictTitle.$('button'), null);
+  assert.equal(await strictTitle.evaluate(() => document.body.dataset.picked), undefined);
+  console.log('PASS: Firefox native autoplay blocking and popup recovery');
 } finally {
   await firefox?.close();
   server?.closeAllConnections(); server?.close();

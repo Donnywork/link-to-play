@@ -24,13 +24,9 @@ export async function checkBlockedPlayback(tab, popup) {
   await popup.waitForFunction(() => document.querySelector('#status').textContent.includes('Waiting for episode'));
   // Deterministic policy denial on both browsers, followed by real video decoding.
   await tab.evaluate(() => {
-    const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
       return Promise.reject(new DOMException('Blocked by test policy', 'NotAllowedError'));
     };
-    document.addEventListener('click', event => {
-      if (event.isTrusted && event.target.matches('button')) HTMLMediaElement.prototype.play = play;
-    }, true);
     document.body.append(document.querySelector('template').content);
   });
   await popup.waitForFunction(() => document.querySelector('#status').textContent.includes('Playback blocked'));
@@ -40,13 +36,18 @@ export async function checkBlockedPlayback(tab, popup) {
   const before = await tab.evaluate(() => window.__linkToPlay_v1.state());
   assert.ok(before.running && before.blocked);
   assert.equal(await tab.evaluate(() => document.body.dataset.picked), undefined);
-  await tab.bringToFront();
-  await tab.waitForSelector('button', { visible: true, timeout: 5000 });
-  await tab.click('button');
-  await tab.waitForFunction(() => !window.__linkToPlay_v1.state().running, { timeout: 10000 });
+  assert.equal(await tab.$('button'), null);
+  assert.equal(await popup.$eval('#find', el => el.textContent), 'Verify playback');
+  await popup.click('#find');
+  await popup.waitForSelector('#results button', { timeout: 10000 });
+  assert.equal(await popup.$eval('#find', el => el.textContent), 'Check again');
   const after = await tab.evaluate(() => window.__linkToPlay_v1.state());
   assert.deepEqual(after.results.map(item => item.id), before.results.map(item => item.id));
-  assert.deepEqual(after.results.map(item => item.status), ['unavailable', 'verified']);
+  assert.deepEqual(after.results.map(item => item.status), ['unavailable', 'decoded']);
+  assert.match(await popup.$eval('#results', el => el.textContent), /Frames decoded/);
+  assert.match(await popup.$eval('#status', el => el.textContent), /1 source ready/);
   assert.equal(await tab.$('button,video'), null);
-  console.log('PASS: delayed catalog, autoplay pause, in-page resume, real playback and cleanup');
+  await popup.click('#results button');
+  await tab.waitForFunction(() => document.body.dataset.picked === '第01集');
+  console.log('PASS: delayed catalog, popup verification, decoded frames, cleanup and handoff');
 }
