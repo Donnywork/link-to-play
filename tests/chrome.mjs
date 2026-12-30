@@ -33,8 +33,8 @@ try {
   const popup = await target.asPage();
   await checkParallelScan(popup, fixture.hits, port);
   await popup.click('#results button');
-  await tab.waitForFunction(() => document.body.dataset.picked === '第01集');
-  assert.ok(!fixture.hits.includes('/other.m3u8'));
+  await tab.waitForFunction(() => document.body.dataset.picked === '第02集');
+  assert.equal(await tab.evaluate(() => document.querySelectorAll('video').length), 0);
   console.log('PASS: Chrome ZIP installation, toolbar popup, source discovery, verified HLS playback and route selection');
 
   await tab.goto('http://fixture.ikanbot.com:' + port + '/delayed');

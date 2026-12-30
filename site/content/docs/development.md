@@ -9,9 +9,11 @@ With dependencies installed, run `make test-browser`. This rebuilds the XPI and 
 
 For Chrome, run `make test-chrome` with current Chrome, `unzip`, and ffmpeg installed. The test extracts the Chrome ZIP, opens its toolbar popup, and checks playback against the same local fixtures. Use `CHROME_BIN` to select another Chrome executable.
 
-Both suites put four stalled playlists and a refusal ahead of a working HLS master. They check the time to the first verified result, reuse of the master playlist, route selection and separate playlist and media hosts. A second fixture delays the catalog and rejects every `play()` call. The tests confirm that one search automatically decodes two frames without a second playback attempt, then verify the route handoff. Firefox also runs with **Block Audio and Video** in a fresh profile, leaving the title tab untouched until a result appears.
+Both suites measure the time from clicking **Find playable sources** to the first result and to the end of the search. One 30-source episode has 17 fast refusals, a working HLS master and 12 stalled playlists. The tests check that the stalled requests and a 503 response get no automatic retry. Another episode has a working stream and 29 stalled variants. It exercises the 15-second deadline, preservation of the working result, cleanup and route selection.
 
-Run `pnpm test` for the unit tests, including the four-player limit, advancing frame timestamps, cancellation and retry timing. Local browser timings include automation and popup updates. Live providers can respond much more slowly.
+A separate fixture delays the catalog and rejects every `play()` call. The tests confirm that one search automatically decodes two frames without a second playback attempt, then verify the route handoff. Firefox also runs with **Block Audio and Video** in a fresh profile, leaving the title tab untouched until a result appears.
+
+Run `pnpm test` for the unit tests, including the six-player limit, advancing frame timestamps, cancellation and timeout timing. Local browser timings include automation and popup updates. Live providers can respond much more slowly.
 
 ## Preview the documentation
 

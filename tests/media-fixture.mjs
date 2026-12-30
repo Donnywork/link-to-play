@@ -20,9 +20,16 @@ export async function startFixture(dir) {
         res.end('<!doctype html><body><template><ul id="lineContent">' + route('/forbidden.m3u8') + route('/stream.m3u8') + '</ul></template>');
         return;
       }
-      const stalled = [1,2,3,4].map(n => route('/slow' + n + '.m3u8')).join('');
-      res.end('<!doctype html><body><ul id="lineContent">' + stalled + route('/forbidden.m3u8') + route('/master.m3u8') +
-        route('/master.m3u8','第1集') + route('/other.m3u8','第2集') + '</ul>');
+      const routes = (count, path, label) => Array.from({length:count}, (_, i) =>
+        route('/' + path + i + '.m3u8', label)).join('');
+      // Spread stalls across three loopback hosts to avoid exhausting one host's connections.
+      const stalled = routes(4, 'slow') +
+        routes(4, 'slowLocal').replaceAll('127.0.0.1', 'localhost') +
+        routes(4, 'slowTitle').replaceAll('127.0.0.1', 'fixture.ikanbot.com');
+      const first = routes(16, 'forbidden') + route('/busy.m3u8') +
+        route('/master.m3u8') + route('/master.m3u8', '第1集') + stalled;
+      const second = route('/stream.m3u8', '第02集') + routes(29, 'hang', '第02集');
+      res.end('<!doctype html><body><ul id="lineContent">' + first + second + '</ul>');
       return;
     }
     if (url.pathname === '/generic') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><title>Media links</title><body><a href="/stream.m3u8">Sample</a></body></html>');return;}
@@ -32,7 +39,13 @@ export async function startFixture(dir) {
       res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=320000\nstream.m3u8\n');
       return;
     }
-    if (url.pathname === '/forbidden.m3u8') {res.writeHead(403);res.end();return;}
+    if (url.pathname.startsWith('/hang')) {
+      res.setHeader('Content-Type','application/vnd.apple.mpegurl');
+      res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=320000\nhttp://fixture.ikanbot.com:' + port + '/slowVariant.m3u8\n');
+      return;
+    }
+    if (url.pathname === '/busy.m3u8') {res.writeHead(503);res.end();return;}
+    if (url.pathname.startsWith('/forbidden')) {res.writeHead(403);res.end();return;}
     if (url.pathname === '/stream.m3u8') {
       res.setHeader('Content-Type','application/vnd.apple.mpegurl');
       const playlist = await readFile(join(dir,'stream.m3u8'),'utf8');

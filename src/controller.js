@@ -7,7 +7,8 @@ import { scanSources } from './scan.js';
   if (window[slot]) return;
   const builtin = isIkanbot(location.hostname);
   let url = location.href, episode, results = [], running = false, run, closeViewer;
-  let nextId = 0, waiting = false, expired = false;
+  const SEARCH_MS = 15000;
+  let deadline, nextId = 0, waiting = false, expired = false;
 
   function stop() {
     run?.abort();
@@ -40,7 +41,7 @@ import { scanSources } from './scan.js';
     const current = episode || selected;
     return {
       episode: current, episodes: [...groups.keys()], running, waiting, expired,
-      canWait: builtin,
+      canWait: builtin, secondsLeft: running ? Math.max(0, Math.ceil((deadline - performance.now()) / 1000)) : 0,
       count: results.length || groups.get(current)?.size || 0,
       results: results.map(({ id, entry, status, hosts, reason }) => ({
         id, label: entry.labels.join(' / '), advertised: new URL(entry.url).host, status, hosts, reason
@@ -64,6 +65,19 @@ import { scanSources } from './scan.js';
     const controller = run = new AbortController();
     const signal = controller.signal;
     running = true;
+    // One budget covers delayed route discovery, queued work and active probes.
+    deadline = performance.now() + SEARCH_MS;
+    const timeout = setTimeout(() => {
+      stop();
+      expired = true;
+      for (const item of results) {
+        if (['waiting', 'screening', 'ready', 'checking'].includes(item.status)) {
+          item.reason = item.status === 'waiting' ? 'Search timed out before this check began' : 'Search timed out';
+          item.status = 'unfinished';
+        }
+      }
+    }, SEARCH_MS);
+    signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
 
     function begin({ groups, selected }) {
       const key = episode || selected;
@@ -72,7 +86,7 @@ import { scanSources } from './scan.js';
       waiting = false;
       episode = key;
       results = [...entries.values()].map(entry => ({ id: ++nextId, entry, status: 'waiting' }));
-      scanSources(results, signal, activeVideo, () => { running = false; });
+      scanSources(results, signal, activeVideo, stop);
       return true;
     }
 
@@ -80,14 +94,9 @@ import { scanSources } from './scan.js';
       if (!builtin) { stop(); throw Error('No sources for this episode.'); }
       // The site renders its catalog asynchronously. Keep waiting even if the popup closes.
       waiting = true;
-      const deadline = Date.now() + 15000;
       const timer = setInterval(() => {
         if (url !== location.href) return reset();
         if (begin(catalog())) clearInterval(timer);
-        else if (Date.now() >= deadline) {
-          stop();
-          expired = true;
-        }
       }, 250);
       signal.addEventListener('abort', () => clearInterval(timer), { once: true });
     }

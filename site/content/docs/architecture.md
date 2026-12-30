@@ -15,17 +15,19 @@ The site’s initial JSON catalog supplies the route destinations described in t
 | --- | --- |
 | Popup and site settings | Check the active origin, request optional access, select an episode, display incremental results and dispatch playback to the bound document. |
 | Site adapter | Read each route group and its episode controls, normalize unambiguous episode numbers, and group aliases of the exact URL. On optional sites, inspect video elements, source elements, and direct media links in the main document. |
-| Page controller | Keep scan state independent of the popup. Scope results to the current URL, document and episode. Wait up to 15 seconds for missing iKanBot routes. Cancel pending work on stop, replacement scan, episode change, route selection, playback or page exit. |
-| Search scheduler | Screen up to 12 HLS playlists concurrently and feed responsive ones to four playback slots. Active videos and progressive links skip playlist screening. |
+| Page controller | Keep scan state independent of the popup. Scope results to the current URL, document and episode. Enforce one 15-second limit including any wait for iKanBot routes. Cancel pending work on stop, replacement scan, episode change, route selection, playback or page exit. |
+| Search scheduler | Screen up to 20 HLS playlists concurrently and feed responsive ones to six playback slots. Active videos and progressive links skip playlist screening. |
 | Playback verifier | Observe the matching active video when identifiable. Otherwise create a small muted video with its own HLS loader, or use native progressive playback. Require successive frames with advancing media timestamps. Release media and network resources on completion. |
-| Result view | Publish verified buttons during the scan; existing buttons stay in place. Show refusals, player errors and timeouts in diagnostics. Show a separate prompt when the browser blocks playback. |
+| Result view | Publish verified buttons during the scan; existing buttons stay in place. Show refusals, player errors and timeouts in diagnostics. Display the time left and label results from paused frame checks. |
 | Handoff | Reuse a matching active video, click the matching iKanBot control, or open the selected generic source in a local in-page player. Normal site and browser playback policies still apply. |
 
 ## Scheduling and playback
 
 The scheduler loads the top-level HLS playlist with automatic streaming disabled. As soon as the playlist parses, the same loader can attach to a muted video and begin loading segments. The queue limits how many parsed playlists can wait in memory. A successful playlist response alone never qualifies as playable.
 
-The first attempt allows 3 seconds for playlist screening and 5 seconds for advancing frames. A stage that times out goes behind fresh work in its queue for one retry of up to 16 seconds. A playback retry can fetch the playlist again. A refusal such as HTTP 403 goes directly to diagnostics.
+Each source gets up to 3 seconds for the initial playlist and up to 5 seconds for advancing frames. A failure or timeout frees the slot for the next candidate. Search probes disable HLS request retries. Normal playback keeps its recovery settings.
+
+A single 15-second timer starts when the search begins, including any wait for routes. At the deadline the controller aborts outstanding requests, destroys queued loaders and releases the temporary videos. Completed results remain selectable. The popup reports unfinished sources separately from completed checks. **Check again** starts a new search.
 
 When `play()` rejects with `NotAllowedError`, the verifier automatically switches to a paused frame check on the same muted video. The queue continues without a second click or a new playlist request.
 

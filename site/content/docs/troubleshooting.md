@@ -7,7 +7,7 @@ description: Get help with missing sources, failed checks, or a paused player.
 ---
 ## Waiting for routes
 
-On iKanBot, open the title itself and select **Find playable sources**. The search waits up to 15 seconds for the episode list. If it times out, check that the page has loaded its numbered routes and try again.
+On iKanBot, open the title itself and select **Find playable sources**. The 15-second search limit includes the wait for the episode list. If it times out, check that the page has loaded its numbered routes and try again.
 
 On another site, [enable the video’s hostname](../sites/) first. The extension can discover direct media in the main page. Video inside a cross-origin frame or a custom player may be inaccessible.
 
@@ -19,7 +19,8 @@ When the browser blocks autoplay, Link to Play automatically checks whether it c
 
 Expand **Unavailable sources** to see the reason for each failed check.
 
-- **Timed out** — keep the tab visible and select **Check again** once the current scan finishes. The extension already gives a timed-out playlist or video one longer attempt of up to 16 seconds.
+- **Timed out** — keep the tab visible and select **Check again** once the current scan finishes. Playlists have up to 3 seconds to respond and video frames have up to 5 seconds to advance. Slow sources may work on a later search.
+- **Unfinished** — the 15-second search limit was reached. Some sources may still have been waiting for a free slot. You can play any result already listed.
 - **HTTP 403** — the host refused the request. Try another route for the same episode.
 - **Media error** — try another result. If the page’s own player also fails, that route may be unavailable.
 

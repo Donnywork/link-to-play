@@ -14,7 +14,15 @@ export function isPlaylist(entry) {
 
 function createLoader(hosts, autoStartLoad) {
   if (!Hls.isSupported()) throw Error('HLS playback unavailable');
-  const hls = new Hls({ autoStartLoad, enableWorker: false, maxBufferLength: 6, backBufferLength: 0 });
+  const config = { autoStartLoad, enableWorker: false, maxBufferLength: 6, backBufferLength: 0 };
+  // Suppress hls.js network retries during screening and verification only.
+  // A user-selected stream keeps the normal recovery policy.
+  if (!autoStartLoad) {
+    for (const key of ['manifestLoadPolicy', 'playlistLoadPolicy', 'fragLoadPolicy', 'keyLoadPolicy']) {
+      config[key] = { default: { ...Hls.DefaultConfig[key].default, errorRetry: null, timeoutRetry: null } };
+    }
+  }
+  const hls = new Hls(config);
   hls.on(Hls.Events.MANIFEST_LOADED, (_, data) => {
     hosts.playlist = finalHost(data.networkDetails) || hostOf(data.url);
   });
@@ -54,7 +62,7 @@ export function screenPlaylist(entry, signal, budget) {
     };
     const abort = () => end({ reason: 'Cancelled' });
     const failed = onFailure(reason => end({ reason }));
-    const timer = setTimeout(() => end({ timedOut: true }), budget);
+    const timer = setTimeout(() => end({ reason: 'Playlist timed out' }), budget);
     if (signal.aborted) return abort();
     signal.addEventListener('abort', abort, { once: true });
     try {
@@ -114,7 +122,7 @@ export function verify(entry, signal, existing, prepared, budget) {
       seekPreview();
     }
     const mediaError = () => end('Media error ' + (video.error?.code || 'unknown'));
-    const timeout = setTimeout(() => end('Timed out · retry available', { timedOut: true }), budget);
+    const timeout = setTimeout(() => end('Playback timed out'), budget);
     if (signal.aborted) return abort();
     signal.addEventListener('abort', abort, { once: true });
     video.addEventListener('error', mediaError);

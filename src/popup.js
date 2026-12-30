@@ -33,12 +33,15 @@ function render(s) {
   const summary = good.some(x => x.status === 'decoded')
     ? good.length + (good.length === 1 ? ' source ready' : ' sources ready')
     : good.length + ' playable';
-  const failed = s.results.filter(x=>x.status === 'unavailable');
+  const failed = s.results.filter(x=>x.status === 'unavailable' || x.status === 'unfinished');
+  const unfinished = failed.filter(x => x.status === 'unfinished').length;
+  const progress = unfinished ? unfinished + ' unfinished at 15s limit' :
+    (good.length + failed.length) + '/' + s.count + ' checked' + (s.running ? ' · ' + s.secondsLeft + 's left' : '');
   status(s.waiting ? 'Waiting for episode routes to load…' :
     !s.count && s.expired ? 'Episode routes did not load. Try again on a title page.' :
     !s.count && s.canWait ? 'Waiting for routes. You can start a search now.' :
     !s.count ? 'No supported sources found on this page.' :
-    s.results.length ? summary + ' · ' + (good.length + failed.length) + '/' + s.count + ' checked' + (s.running ? '…' : '') :
+    s.results.length ? summary + ' · ' + progress :
     s.count + ' sources available to check.');
   const rows = $('results');
   // Keep previously published buttons in place as slower candidates finish.

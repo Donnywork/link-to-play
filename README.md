@@ -39,11 +39,11 @@ For an installation that survives restart in standard Firefox, use a Mozilla-sig
 
 ## Check a video
 
-1. Open **Link to Play** on an iKanBot title. You can start a search before the route list appears. The extension waits up to 15 seconds for it and uses the page’s selected episode or the first one listed.
-2. To check a specific episode, select it from the dropdown. Choose **Find playable sources** and keep the tab visible. Up to 12 HLS playlists are screened in parallel and up to four playback checks run at once. Results appear as soon as video frames advance.
+1. Open **Link to Play** on an iKanBot title. You can start a search before the route list appears. The extension uses the page’s selected episode or the first one listed. Waiting for routes counts toward the 15-second search limit.
+2. To check a specific episode, select it from the dropdown. Choose **Find playable sources** and keep the tab visible. Up to 20 HLS playlists are screened in parallel and up to six playback checks run at once. Results appear as soon as video frames advance.
 3. If the browser blocks muted playback, the extension automatically checks two frames at different points in the video. These results say **Frames decoded** and can be selected immediately.
 4. Select a result to stop the remaining checks and open the corresponding iKanBot route. On an added site the extension reuses a matching video or opens an in-page player. Press **Play** if the player stays paused.
-5. Expand **Unavailable sources** for failure details. Slow checks get one longer attempt automatically. Availability and startup latency depend on the host and network.
+5. Expand **Unavailable sources** for failure details. The search stops after 15 seconds and keeps the results it found. Slow sources can miss the cutoff. Select **Check again** to run a fresh search.
 
 Discovery uses the rendered route controls. Checks contact the candidate media providers from the page. There is no service backend, analytics, or saved viewing history. Site permissions persist until removed. The extension displays hostnames, and leaves unobserved delivery hosts labeled as such.
 
@@ -52,7 +52,7 @@ Discovery uses the rendered route controls. Checks contact the candidate media p
 | Command | Purpose |
 | --- | --- |
 | `make build` | Bundle local runtime dependencies and produce the Firefox XPI, Chrome ZIP, and unpacked folders |
-| `make test` | Test permissions, episode grouping, playback scheduling, cancellation and retries |
+| `make test` | Test permissions, episode grouping, playback scheduling, cancellation and timeouts |
 | `make test-browser` | Build and test the XPI with real Firefox playback and loopback video fixtures; requires Firefox and ffmpeg with libx264 |
 | `make test-chrome` | Install the extracted Chrome ZIP in a temporary profile and test the toolbar with the same loopback fixtures. Requires current Chrome, unzip, and ffmpeg with libx264. |
 | `make docs` / `make serve` | Build or preview the Oink documentation site with Hugo and Go |

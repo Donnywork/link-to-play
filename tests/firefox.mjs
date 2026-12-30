@@ -40,7 +40,7 @@ try {
   try {
     await checkParallelScan(popup, fixture.hits, port);
     await popup.click('#results button');
-    await title.waitForFunction(()=>document.body.dataset.picked === '第01集');
+    await title.waitForFunction(()=>document.body.dataset.picked === '第02集');
     assert.equal(await title.evaluate(()=>document.querySelectorAll('video').length),0);
     console.log('PASS: installed XPI, catalog/episode grouping, first verified result, 403 diagnostics, separate hosts, native handoff and teardown');
     await title.goto('http://fixture.ikanbot.com:' + port + '/delayed');
