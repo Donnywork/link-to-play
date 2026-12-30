@@ -25,12 +25,17 @@ function render(s) {
     episode.replaceChildren(...s.episodes.map(name => new Option(name,name)));
   }
   if (s.episode) episode.value = s.episode;
-  $('find').disabled = !s.count || s.running;
+  episode.disabled = !s.episodes.length;
+  $('find').disabled = (!s.count && !s.canWait) || s.running;
   $('find').textContent = s.results.length ? 'Check again' : 'Find playable sources';
   $('stop').hidden = !s.running;
   const good = s.results.filter(x=>x.status === 'verified');
   const failed = s.results.filter(x=>x.status === 'unavailable');
-  status(!s.count ? 'No supported sources found on this page.' :
+  status(s.waiting ? 'Waiting for episode routes to load…' :
+    s.blocked ? 'Playback blocked. Click “Verify playback” on the video page to continue, then reopen Link to Play.' :
+    !s.count && s.expired ? 'Episode routes did not load. Try again on a title page.' :
+    !s.count && s.canWait ? 'Waiting for routes. You can start a search now.' :
+    !s.count ? 'No supported sources found on this page.' :
     s.results.length ? good.length + ' playable · ' + (good.length + failed.length) + '/' + s.count + ' checked' + (s.running ? '…' : '') :
     s.count + ' sources available to check.');
   const rows = $('results');

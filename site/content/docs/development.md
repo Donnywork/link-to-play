@@ -9,6 +9,10 @@ With dependencies installed, run `make test-browser`. This rebuilds the XPI and 
 
 For Chrome, run `make test-chrome` with current Chrome, `unzip`, and ffmpeg installed. The test extracts the Chrome ZIP, opens its toolbar popup, and checks playback against the same local fixtures. Use `CHROME_BIN` to select another Chrome executable.
 
+Both suites put four stalled playlists and a refusal ahead of a working HLS master. They check the time to the first verified result, reuse of the master playlist, route selection and separate playlist and media hosts. A second fixture delays the catalog and simulates a blocked `play()` call. It then uses a trusted click and real video decoding to verify recovery. Firefox also runs with **Block Audio and Video** in a fresh profile.
+
+Run `pnpm test` for the unit tests, including the four-player limit, advancing frame timestamps, cancellation and retry timing. Local browser timings include automation and popup updates. Live providers can respond much more slowly.
+
 ## Preview the documentation
 
 From the repository root, use Git, Make, Go, and Hugo. This site was built with Hugo 0.171.0 and Go 1.27.4. On macOS with Homebrew, `brew install go hugo` supplies those two tools. The first build needs network access to download the pinned Hugo module unless it is already cached.

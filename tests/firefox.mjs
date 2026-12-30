@@ -1,5 +1,6 @@
 // Run against an isolated temporary profile and loopback-only video fixtures.
 import puppeteer from 'puppeteer-core';
+import { checkParallelScan, checkBlockedPlayback } from './scan-browser.mjs';
 import { startFixture } from './media-fixture.mjs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -12,13 +13,15 @@ try {
   server = fixture.server;
   const hits = fixture.hits;
   const uuid='08afca3e-b033-4c40-9490-b583e3c08391';
-  firefox=await puppeteer.launch({browser:'firefox',executablePath:process.env.FIREFOX_BIN || '/Applications/Firefox.app/Contents/MacOS/firefox',
+  const launch = (prefs = {}) => puppeteer.launch({browser:'firefox',executablePath:process.env.FIREFOX_BIN || '/Applications/Firefox.app/Contents/MacOS/firefox',
     args:['--remote-allow-system-access'],headless:true,enableExtensions:true,extraPrefsFirefox:{
+      ...prefs,
       'extensions.webextOptionalPermissionPrompts':false,
       'extensions.webextensions.uuids':JSON.stringify({'link-to-play@extensions.local':uuid}),
       'network.dns.localDomains':'fixture.ikanbot.com',
       'network.trr.mode':5,'network.proxy.type':0,'dom.security.https_only_mode':false,'dom.security.https_first':false
     }});
+  firefox = await launch();
   await firefox.installExtension(resolve('artifacts/link-to-play-0.1.0.xpi'));
   const popup=await firefox.newPage();
   const title=await firefox.newPage();
@@ -35,20 +38,16 @@ try {
   }
   await openPanel(popup,popupURL);
   try {
-    await popup.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('3 sources'),{timeout:8000});
-    await popup.click('#find');
-    await popup.waitForSelector('#results button',{timeout:20000});
-    const verified=await popup.$eval('#results',el=>el.textContent);
-    assert.match(verified,/线路2/); assert.match(verified,/线路4/);
-    assert.ok(verified.includes('Playlist: 127.0.0.1:'+port),verified);
-    assert.ok(verified.includes('Media: localhost:'+port),verified);
-    assert.ok(await popup.$eval('#status',el=>el.textContent.includes('2/3')), 'first success should precede the slow candidate');
-    assert.match(await popup.$eval('#failed',el=>el.textContent),/HTTP 403/);
-    assert.ok(!hits.includes('/other.m3u8'));
+    await checkParallelScan(popup, fixture.hits, port);
     await popup.click('#results button');
     await title.waitForFunction(()=>document.body.dataset.picked === '第01集');
     assert.equal(await title.evaluate(()=>document.querySelectorAll('video').length),0);
     console.log('PASS: installed XPI, catalog/episode grouping, first verified result, 403 diagnostics, separate hosts, native handoff and teardown');
+    await title.goto('http://fixture.ikanbot.com:' + port + '/delayed');
+    const delayedPopup = await firefox.newPage();
+    await title.bringToFront();
+    await openPanel(delayedPopup, popupURL);
+    await checkBlockedPlayback(title, delayedPopup);
     const settings=await firefox.newPage();
     await openPanel(settings,'moz-extension://'+uuid+'/sites.html');
     assert.equal(await settings.evaluate(()=>browser.permissions.contains({origins:['*://localhost/*']})),false);
@@ -78,6 +77,23 @@ try {
     console.error('Fixture requests:',hits);
     throw e;
   }
+  await firefox.close();
+  // Exercise Firefox's native “Block Audio and Video” policy in a fresh profile.
+  firefox = await launch({ 'media.autoplay.default': 5 });
+  await firefox.installExtension(resolve('artifacts/link-to-play-0.1.0.xpi'));
+  const strictPopup = await firefox.newPage();
+  const strictTitle = await firefox.newPage();
+  await strictTitle.goto('http://fixture.ikanbot.com:' + port + '/title');
+  await strictTitle.bringToFront();
+  await openPanel(strictPopup, popupURL);
+  await strictPopup.waitForSelector('#find', { visible: true });
+  await strictPopup.click('#find');
+  await strictPopup.waitForFunction(() => document.querySelector('#status').textContent.includes('Playback blocked'), { timeout: 8000 })
+    .catch(async error => { console.error(await strictPopup.evaluate(() => document.body.innerText)); throw error; });
+  await strictTitle.bringToFront();
+  await strictTitle.click('button');
+  await strictPopup.waitForSelector('#results button', { timeout: 10000 });
+  console.log('PASS: Firefox native autoplay blocking and trusted click recovery');
 } finally {
   await firefox?.close();
   server?.closeAllConnections(); server?.close();

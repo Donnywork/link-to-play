@@ -1,17 +1,20 @@
 import { discover, isIkanbot, episodeKey } from './discovery.js';
-import { verify, openViewer } from './playback.js';
+import { openViewer } from './playback.js';
+import { scanSources } from './scan.js';
 
 (() => {
   const slot = '__linkToPlay_v1';
   if (window[slot]) return;
   const builtin = isIkanbot(location.hostname);
   let url = location.href, episode, results = [], running = false, run, closeViewer;
-  let nextId = 0;
+  let nextId = 0, prompt, waiting = false, expired = false;
 
   function stop() {
     run?.abort();
     run = undefined;
-    running = false;
+    running = waiting = expired = false;
+    prompt?.remove();
+    prompt = undefined;
   }
   function reset() {
     stop(); closeViewer?.(); results = []; episode = undefined; url = location.href;
@@ -38,8 +41,9 @@ import { verify, openViewer } from './playback.js';
     const { groups, selected } = catalog();
     const current = episode || selected;
     return {
-      episode: current, episodes: [...groups.keys()], running,
-      count: groups.get(current)?.size || 0,
+      episode: current, episodes: [...groups.keys()], running, waiting, expired,
+      canWait: builtin, blocked: !!prompt,
+      count: results.length || groups.get(current)?.size || 0,
       results: results.map(({ id, entry, status, hosts, reason }) => ({
         id, label: entry.labels.join(' / '), advertised: new URL(entry.url).host, status, hosts, reason
       }))
@@ -54,32 +58,56 @@ import { verify, openViewer } from './playback.js';
     return entry.controls.map(el => el.closest('video')).find(v => v?.currentSrc === entry.url);
   }
 
+  function requestGesture(resume) {
+    prompt = document.createElement('button');
+    prompt.type = 'button';
+    prompt.textContent = 'Link to Play · Verify playback';
+    prompt.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;cursor:pointer;background:#155c50;color:white;padding:12px 18px;font:600 16px system-ui;border:2px solid white;border-radius:8px';
+    prompt.onclick = event => {
+      if (!event.isTrusted || event.currentTarget !== prompt) return;
+      if (url !== location.href) return reset();
+      prompt.remove();
+      prompt = undefined;
+      resume();
+    };
+    document.documentElement.append(prompt);
+  }
+
   function start(wanted) {
-    const { groups, selected } = catalog();
-    const entries = groups.get(wanted || selected);
-    if (!entries?.size) throw Error('No sources for this episode. Wait for the page to load and retry.');
+    const found = catalog();
     stop();
-    episode = wanted || selected;
+    results = [];
+    episode = wanted || found.selected;
     const controller = run = new AbortController();
     const signal = controller.signal;
-    results = [...entries.values()].map(entry => ({ id: ++nextId, entry, status: 'waiting' }));
-    const queue = results.slice().sort((a,b) => Number(!!activeVideo(b.entry)) - Number(!!activeVideo(a.entry)));
     running = true;
-    async function worker() {
-      while (!signal.aborted && queue.length) {
-        const item = queue.shift();
-        item.status = 'checking';
-        const active = activeVideo(item.entry);
-        const outcome = await verify(item.entry, signal, active && !active.paused ? active : null);
-        if (signal.aborted) break;
-        if (active && !active.paused && activeVideo(item.entry) !== active)
-          outcome.reason = 'Player source changed';
-        item.status = outcome.reason ? 'unavailable' : 'verified';
-        item.reason = outcome.reason;
-        item.hosts = outcome.hosts;
-      }
+
+    function begin({ groups, selected }) {
+      const key = episode || selected;
+      const entries = groups.get(key);
+      if (!entries?.size) return false;
+      waiting = false;
+      episode = key;
+      results = [...entries.values()].map(entry => ({ id: ++nextId, entry, status: 'waiting' }));
+      scanSources(results, signal, activeVideo, requestGesture, () => { running = false; });
+      return true;
     }
-    Promise.all([worker(), worker()]).finally(() => { if (run === controller) running = false; });
+
+    if (!begin(found)) {
+      if (!builtin) { stop(); throw Error('No sources for this episode.'); }
+      // The site renders its catalog asynchronously. Keep waiting even if the popup closes.
+      waiting = true;
+      const deadline = Date.now() + 15000;
+      const timer = setInterval(() => {
+        if (url !== location.href) return reset();
+        if (begin(catalog())) clearInterval(timer);
+        else if (Date.now() >= deadline) {
+          stop();
+          expired = true;
+        }
+      }, 250);
+      signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+    }
     return state();
   }
 

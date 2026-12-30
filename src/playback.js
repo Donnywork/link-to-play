@@ -8,13 +8,13 @@ function finalHost(details) {
   return hostOf(details?.responseURL || details?.url);
 }
 
-export function attach(video, entry, hosts, fail) {
-  if (!/\.m3u8(?:[?#]|$)/i.test(entry.url) && !/mpegurl/i.test(entry.type)) {
-    video.src = entry.url;
-    return () => { video.removeAttribute('src'); video.load(); };
-  }
+export function isPlaylist(entry) {
+  return /\.m3u8(?:[?#]|$)/i.test(entry.url) || /mpegurl/i.test(entry.type);
+}
+
+function createLoader(hosts, autoStartLoad) {
   if (!Hls.isSupported()) throw Error('HLS playback unavailable');
-  const hls = new Hls({ enableWorker: false, maxBufferLength: 6, backBufferLength: 0 });
+  const hls = new Hls({ autoStartLoad, enableWorker: false, maxBufferLength: 6, backBufferLength: 0 });
   hls.on(Hls.Events.MANIFEST_LOADED, (_, data) => {
     hosts.playlist = finalHost(data.networkDetails) || hostOf(data.url);
   });
@@ -26,22 +26,70 @@ export function attach(video, entry, hosts, fail) {
     const host = finalHost(data.networkDetails);
     if (host && !hosts.media.includes(host)) hosts.media.push(host);
   });
-  hls.on(Hls.Events.ERROR, (_, data) => {
+  return hls;
+}
+
+function onFailure(fail) {
+  return (_, data) => {
     const code = data.response?.code || data.networkDetails?.status;
     if (data.fatal || [401,403,404,410].includes(code))
       fail((code ? 'HTTP ' + code + ' · ' : '') + data.details);
+  };
+}
+
+// Parse only the top-level playlist. Ownership passes to the verification queue
+// on success so a signed URL doesn't have to be requested a second time.
+export function screenPlaylist(entry, signal, budget) {
+  return new Promise(resolve => {
+    const hosts = { playlist: null, media: [] };
+    let hls, finished = false;
+    const end = outcome => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+      hls?.off(Hls.Events.ERROR, failed);
+      if (!outcome.hls) hls?.destroy();
+      resolve(outcome);
+    };
+    const abort = () => end({ reason: 'Cancelled' });
+    const failed = onFailure(reason => end({ reason }));
+    const timer = setTimeout(() => end({ timedOut: true }), budget);
+    if (signal.aborted) return abort();
+    signal.addEventListener('abort', abort, { once: true });
+    try {
+      hls = createLoader(hosts, false);
+      hls.on(Hls.Events.ERROR, failed);
+      hls.once(Hls.Events.MANIFEST_PARSED, () => end({ hls, hosts }));
+      hls.loadSource(entry.url);
+    } catch (error) { end({ reason: error.message }); }
   });
-  hls.attachMedia(video);
-  hls.loadSource(entry.url);
+}
+
+function attach(video, entry, hosts, fail, prepared) {
+  if (!isPlaylist(entry)) {
+    video.src = entry.url;
+    return () => { video.removeAttribute('src'); video.load(); };
+  }
+  const hls = prepared || createLoader(hosts, true);
+  hls.on(Hls.Events.ERROR, onFailure(fail));
+  try {
+    hls.attachMedia(video);
+    if (prepared) hls.startLoad();
+    else hls.loadSource(entry.url);
+  } catch (error) {
+    hls.destroy();
+    throw error;
+  }
   return () => hls.destroy();
 }
 
-export function verify(entry, signal, existing) {
+export function verify(entry, signal, existing, prepared, budget) {
   return new Promise(resolve => {
     const video = existing || document.createElement('video');
-    const hosts = { playlist: null, media: [] };
+    const hosts = prepared?.hosts || { playlist: null, media: [] };
     let dispose, callback, previous, finished = false;
-    const end = reason => {
+    const end = (reason, flags) => {
       if (finished) return;
       finished = true;
       clearTimeout(timeout);
@@ -49,11 +97,13 @@ export function verify(entry, signal, existing) {
       video.removeEventListener('error', mediaError);
       if (callback !== undefined) video.cancelVideoFrameCallback(callback);
       if (!existing) { video.pause(); dispose?.(); video.remove(); }
-      resolve({ reason, hosts });
+      resolve({ reason, hosts, ...flags });
     };
     const abort = () => end('Cancelled');
+    const playbackError = error => end(error.name === 'NotAllowedError' ? 'Playback blocked' : error.message || error.name,
+      { blocked: error.name === 'NotAllowedError' });
     const mediaError = () => end('Media error ' + (video.error?.code || 'unknown'));
-    const timeout = setTimeout(() => end('Timed out · retry available'), 16000);
+    const timeout = setTimeout(() => end('Timed out · retry available', { timedOut: true }), budget);
     if (signal.aborted) return abort();
     signal.addEventListener('abort', abort, { once: true });
     video.addEventListener('error', mediaError);
@@ -65,7 +115,7 @@ export function verify(entry, signal, existing) {
         // Keep a tiny rendered surface; a display:none video can suppress frame callbacks.
         video.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
         document.documentElement.append(video);
-        dispose = attach(video, entry, hosts, end);
+        dispose = attach(video, entry, hosts, end, prepared?.hls);
       }
       function frame(_, meta) {
         if (finished) return;
@@ -74,8 +124,8 @@ export function verify(entry, signal, existing) {
         callback = video.requestVideoFrameCallback(frame);
       }
       callback = video.requestVideoFrameCallback(frame);
-      if (!existing) video.play().catch(e => end(e.name === 'NotAllowedError' ? 'Playback needs a user gesture' : e.name));
-    } catch (e) { end(e.message); }
+      if (!existing) video.play().catch(playbackError);
+    } catch (error) { playbackError(error); }
   });
 }
 
