@@ -11,9 +11,9 @@ On iKanBot, open the title itself and select **Find playable sources**. The sear
 
 On another site, [enable the video’s hostname](../sites/) first. The extension can discover direct media in the main page. Video inside a cross-origin frame or a custom player may be inaccessible.
 
-## Playback blocked
+## What does “Frames decoded” mean?
 
-Click **Verify playback** in the Link to Play popup. It replaces the search button while the browser blocks muted playback. Your selected episode and results stay in place. If autoplay stays blocked, the extension checks whether the browser can decode two frames while paused. Select a **Frames decoded** result and press **Play** in the player if needed. Choose **Stop** to cancel a search.
+When the browser blocks autoplay, Link to Play automatically checks whether it can decode two frames while paused. Select a **Frames decoded** result as usual. If the player stays paused, press **Play**. You can leave your browser’s autoplay settings unchanged.
 
 ## Sources appear but none play
 

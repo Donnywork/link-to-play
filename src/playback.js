@@ -84,7 +84,7 @@ function attach(video, entry, hosts, fail, prepared) {
   return () => hls.destroy();
 }
 
-export function verify(entry, signal, existing, prepared, budget, allowPreview) {
+export function verify(entry, signal, existing, prepared, budget) {
   return new Promise(resolve => {
     const video = existing || document.createElement('video');
     const hosts = prepared?.hosts || { playlist: null, media: [] };
@@ -100,8 +100,7 @@ export function verify(entry, signal, existing, prepared, budget, allowPreview) 
       resolve({ reason, hosts, ...flags });
     };
     const abort = () => end('Cancelled');
-    // A popup click may not activate the tab. If autoplay remains blocked,
-    // seek only the muted probe and report decoded frames separately.
+    // If autoplay is denied, reuse the muted probe without seeking the site player.
     function seekPreview() {
       if (!preview || previous === undefined || finished || video.seeking) return;
       try { video.currentTime = previous + 0.25; }
@@ -109,8 +108,7 @@ export function verify(entry, signal, existing, prepared, budget, allowPreview) 
     }
     function playbackError(error) {
       if (finished) return;
-      if (error.name !== 'NotAllowedError') return end(error.message || error.name);
-      if (!allowPreview || existing) return end('Playback blocked', { blocked: true });
+      if (existing || error.name !== 'NotAllowedError') return end(error.message || error.name);
       preview = true;
       video.preload = 'auto';
       seekPreview();

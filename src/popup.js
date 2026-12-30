@@ -26,9 +26,8 @@ function render(s) {
   }
   if (s.episode) episode.value = s.episode;
   episode.disabled = !s.episodes.length;
-  $('find').disabled = (!s.count && !s.canWait) || (s.running && !s.blocked);
-  $('find').dataset.action = s.blocked ? 'resume' : 'start';
-  $('find').textContent = s.blocked ? 'Verify playback' : s.running ? 'Checking…' : s.results.length ? 'Check again' : 'Find playable sources';
+  $('find').disabled = (!s.count && !s.canWait) || s.running;
+  $('find').textContent = s.running ? 'Checking…' : s.results.length ? 'Check again' : 'Find playable sources';
   $('stop').hidden = !s.running;
   const good = s.results.filter(x=>x.status === 'verified' || x.status === 'decoded');
   const summary = good.some(x => x.status === 'decoded')
@@ -36,7 +35,6 @@ function render(s) {
     : good.length + ' playable';
   const failed = s.results.filter(x=>x.status === 'unavailable');
   status(s.waiting ? 'Waiting for episode routes to load…' :
-    s.blocked ? 'Playback blocked. Select Verify playback to continue here.' :
     !s.count && s.expired ? 'Episode routes did not load. Try again on a title page.' :
     !s.count && s.canWait ? 'Waiting for routes. You can start a search now.' :
     !s.count ? 'No supported sources found on this page.' :
@@ -100,7 +98,7 @@ $('enable').onclick = () => action(async()=>{
   if (await extensionApi.permissions.request({origins:[origin]})) await connect();
   else status('Site access was declined.');
 });
-$('find').onclick = () => action(async()=>render(await command($('find').dataset.action, $('episode').value)));
+$('find').onclick = () => action(async()=>render(await command('start', $('episode').value)));
 $('stop').onclick = () => action(async()=>{ await command('stop'); await refresh(); });
 $('episode').onchange = () => action(async()=>render(await command('select',$('episode').value)));
 $('sites').onclick = () => extensionApi.runtime.openOptionsPage();

@@ -6,7 +6,7 @@ description: Choose an episode, check its sources, and start watching.
 ---
 1. Open an iKanBot title and choose **Link to Play** from the browser’s **Extensions** menu. You can leave the page’s route buttons alone.
 2. Choose **Find playable sources**. If the routes are still loading, the extension waits up to 15 seconds, then checks the page’s selected episode or the first one listed. To choose a different episode, use the **Episode** dropdown and start a new search.
-3. Keep the video tab visible. You can close and reopen the popup to see progress. If you see **Playback blocked**, click **Verify playback** in the same popup. Your search continues without selecting a route on the page.
+3. Keep the video tab visible. The extension checks sources automatically, even if your browser blocks autoplay. You can close and reopen the popup to see progress.
 4. Select a **▶** result as soon as it appears. Link to Play stops the other checks and opens that route in the page’s player. If the video stays paused, press **Play** in the player.
 
 ## Read a result

@@ -20,7 +20,7 @@ function setup(t, count) {
   }));
   const controller = new AbortController();
   const done = t.mock.fn();
-  scanSources(items, controller.signal, entry => entry.video, assert.fail, done);
+  scanSources(items, controller.signal, entry => entry.video, done);
   return { items, controller, done };
 }
 

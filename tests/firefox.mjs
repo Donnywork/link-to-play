@@ -88,16 +88,13 @@ try {
   await openPanel(strictPopup, popupURL);
   await strictPopup.waitForSelector('#find', { visible: true });
   await strictPopup.click('#find');
-  await strictPopup.waitForFunction(() => document.querySelector('#status').textContent.includes('Playback blocked'), { timeout: 8000 })
-    .catch(async error => { console.error(await strictPopup.evaluate(() => document.body.innerText)); throw error; });
-  // Leave the title tab untouched, including WebDriver evaluations, until playback succeeds.
-  assert.equal(await strictPopup.$eval('#find', el => el.textContent), 'Verify playback');
-  await strictPopup.click('#find');
+  // Leave the title tab untouched, including WebDriver evaluations, until a result appears.
   await strictPopup.waitForSelector('#results button', { timeout: 10000 })
     .catch(async error => { console.error(await strictPopup.evaluate(() => document.body.innerText)); throw error; });
+  assert.match(await strictPopup.$eval('#results', el => el.textContent), /Frames decoded/);
   assert.equal(await strictTitle.$('button'), null);
   assert.equal(await strictTitle.evaluate(() => document.body.dataset.picked), undefined);
-  console.log('PASS: Firefox native autoplay blocking and popup recovery');
+  console.log('PASS: Firefox automatic frame checks with native autoplay blocking');
 } finally {
   await firefox?.close();
   server?.closeAllConnections(); server?.close();
